@@ -243,8 +243,8 @@
       }
 
       .logo-img {
-        -webkit-mask-image: url('/icons/SNAPS_H.svg');
-        mask-image: url('/icons/SNAPS_H.svg');
+        -webkit-mask-image: url('./icons/SNAPS_H.svg');
+        mask-image: url('./icons/SNAPS_H.svg');
         -webkit-mask-size: contain;
         mask-size: contain;
         -webkit-mask-position: center;
@@ -256,7 +256,7 @@
       }
       
       [data-theme="dark"] .logo-img {
-        background-image: url('/icons/SNAPS_H.svg');
+        background-image: url('./icons/SNAPS_H.svg');
         background-size: contain;
         background-position: center;
         background-repeat: no-repeat;
