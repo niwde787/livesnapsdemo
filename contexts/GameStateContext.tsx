@@ -4,7 +4,6 @@ import { db, listenToGameState, saveGameStateToFirebase, listenToUserSettings, s
 import { GAME_DATA, WEEKLY_OPPONENTS, WEEKS, WEEKLY_HOME_AWAY, WEEK_DATES, WEEKLY_RESULTS, DEFAULT_PLAYER_IMAGE, BLANK_WEEK_DATA, OFFENSE_DISPLAY_GROUPS, DEFENSE_DISPLAY_GROUPS, ST_DISPLAY_GROUPS, LEAGUE_STANDINGS } from '../constants';
 import { calculateScoreAdjustments, getOrdinal, formatTime, parseGameTime, calculateDrives, deepCopy, getLastName, parseSimpleMarkdown } from '../utils';
 import { getFootballRule } from '../rules';
-import { GoogleGenAI } from "@google/genai";
 import { DEFAULT_OFFENSE_FORMATIONS, DEFAULT_DEFENSE_FORMATIONS, DEFAULT_SPECIAL_TEAMS_FORMATIONS } from '../defaultFormations';
 
 const tabOrder: ActiveTab[] = ['overview', 'game', 'play-log', 'roster', 'formations', 'insights', 'leaderboards'];
@@ -186,7 +185,7 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
     const [defaultIconSheet, setDefaultIconSheet] = useState<string>('');
     
     useEffect(() => {
-        fetch('/assets/icons.svg').then(res => res.text()).then(setDefaultIconSheet);
+        fetch('/assets/icons.svg').then(res => res.text()).then(setDefaultIconSheet).catch(console.error);
     }, []);
 
     useEffect(() => {
