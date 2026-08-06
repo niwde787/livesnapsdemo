@@ -1,0 +1,8 @@
+{
+  "name": "LiveSnaps Core 2.91a",
+  "description": "LiveSnaps Core 2.91 ",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
