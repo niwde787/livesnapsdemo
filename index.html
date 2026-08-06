@@ -2,28 +2,39 @@
 <html lang="en" data-theme="dark">
   <head>
     <script>
-      const t = localStorage.getItem('theme') || 'dark';
+      let t = 'dark';
+      try {
+        t = localStorage.getItem('theme') || 'dark';
+      } catch (e) {
+        console.warn('localStorage not available', e);
+      }
       document.documentElement.setAttribute('data-theme', t);
     </script>
     <meta charset="utf-8" />
     <script>
       window.addEventListener('error', function(e) {
         if (e.message) {
-            document.body.innerHTML += '<div style="position:fixed;top:0;left:0;z-index:9999999;background:red;color:white;padding:20px;font-family:monospace;"><h3>Module Load Error</h3><pre>' + e.message + '</pre></div>';
+            document.body.innerHTML += '<div style="position:fixed;top:0;left:0;z-index:9999999;background:red;color:white;padding:20px;font-family:monospace;max-width:100%;word-wrap:break-word;"><h3>Application Error</h3><pre>' + e.message + '</pre></div>';
+            const splash = document.getElementById('splash-screen');
+            if(splash) splash.style.display = 'none';
+        }
+      });
+      window.addEventListener('unhandledrejection', function(e) {
+        if (e.reason) {
+            document.body.innerHTML += '<div style="position:fixed;top:0;left:0;z-index:9999999;background:red;color:white;padding:20px;font-family:monospace;max-width:100%;word-wrap:break-word;"><h3>Unhandled Promise Rejection</h3><pre>' + (e.reason.message || e.reason) + '</pre></div>';
             const splash = document.getElementById('splash-screen');
             if(splash) splash.style.display = 'none';
         }
       });
     </script>
-    <link rel="icon" type="image/png" href="./icons/SNAPS_H.svg" />
+    <link rel="icon" type="image/png" href="/icons/SNAPS_H.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="manifest" href="./manifest.json" />
+    <link rel="manifest" href="/manifest.json" />
     <meta name="theme-color" content="#0D1117" />
     <title>Live Snaps</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="./bundle.css" />
     <style>
       :root, [data-theme="dark"] {
         --bg-primary: #0D1117;
@@ -107,7 +118,7 @@
     <div id="root"></div>
     <div id="modal-root"></div>
     
-    <script type="module" src="./index.tsx"></script>
+    <script type="module" src="/index.tsx"></script>
     <script>
       // Service worker removed for development stability
       if ('serviceWorker' in navigator) {

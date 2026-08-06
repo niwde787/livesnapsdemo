@@ -190,7 +190,12 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
 
     useEffect(() => {
         const MIGRATION_KEY = 'v1_clear_player_positions';
-        const migrationRun = localStorage.getItem(MIGRATION_KEY);
+        let migrationRun = false;
+        try {
+            migrationRun = !!localStorage.getItem(MIGRATION_KEY);
+        } catch (e) {
+            console.warn('localStorage not available', e);
+        }
 
         if (!migrationRun && user?.uid && seasonWeeks.length > 0) {
             console.log('Running one-time migration to clear player positions.');
@@ -219,7 +224,11 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
                 } else {
                     console.log('Migration check complete: No player positions needed clearing.');
                 }
-                localStorage.setItem(MIGRATION_KEY, 'true');
+                try {
+                    localStorage.setItem(MIGRATION_KEY, 'true');
+                } catch (e) {
+                    console.warn('localStorage not available', e);
+                }
             };
             
             clearPositions().catch(err => {

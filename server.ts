@@ -37,6 +37,12 @@ async function startServer() {
 
   app.use(express.json());
 
+  app.post('/api/log-error', (req, res) => {
+    console.error('CLIENT ERROR LOGGED:', req.body);
+    fs.appendFileSync('client-errors.log', JSON.stringify(req.body) + '\n');
+    res.json({ status: 'ok' });
+  });
+
   const authenticate = async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {

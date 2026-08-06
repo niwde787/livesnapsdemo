@@ -9,17 +9,17 @@
   "orientation": "any",
   "icons": [
     {
-      "src": "./icons/CJF_Icon_192.png",
+      "src": "/icons/CJF_Icon_192.png",
       "type": "image/png",
       "sizes": "192x192"
     },
     {
-      "src": "./icons/CJF_Icon_512.png",
+      "src": "/icons/CJF_Icon_512.png",
       "type": "image/png",
       "sizes": "512x512"
     },
     {
-      "src": "./icons/SNAPS_S.svg",
+      "src": "/icons/SNAPS_S.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
