@@ -10,7 +10,7 @@ interface FootballFieldBackgroundProps {
 }
 
 const FootballFieldBackground: React.FC<FootballFieldBackgroundProps> = ({ 
-    logoUrl = "https://raw.githubusercontent.com/niwde787/CJF/1f4df5f83d0fbb85bc6ea1ac8ed36765f518e995/SNAPS_H.svg",
+    logoUrl = "https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_H.svg",
     startYard = 35,
     endYard = 65,
     orientation = 'vertical',

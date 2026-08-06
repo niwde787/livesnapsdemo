@@ -61,7 +61,7 @@ const CalendarSetupScreen: React.FC<CalendarSetupScreenProps> = ({ user, onCompl
     return (
         <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center items-center p-4">
             <div className="w-full max-w-4xl text-center">
-                <img src="https://raw.githubusercontent.com/niwde787/CJF/main/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-6" />
+                <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-6" />
                 <h1 className="text-3xl font-bold text-[var(--text-primary)]">Configure Your Schedule</h1>
                 <p className="mt-2 text-lg text-[var(--text-secondary)]">Set opponents, dates, and locations for each game.</p>
                 

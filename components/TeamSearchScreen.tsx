@@ -93,7 +93,7 @@ const TeamSearchScreen: React.FC<TeamSearchScreenProps> = ({ onTeamSelect }) => 
                     )}
                     <span className="hidden sm:inline">Main Menu</span>
                 </button>
-                <img src="https://raw.githubusercontent.com/niwde787/CJF/main/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-4" />
+                <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-4" />
                 <h1 className="text-3xl font-bold text-[var(--text-primary)]">Find a Team</h1>
                 <p className="mt-2 text-lg text-[var(--text-secondary)]">Search for a team to view their schedule and live games.</p>
             </div>

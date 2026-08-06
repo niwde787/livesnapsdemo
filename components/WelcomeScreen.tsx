@@ -64,7 +64,7 @@ const WelcomeScreen: React.FC<WelcomeScreenProps> = ({ onTeamCreate }) => {
                 <span className="hidden sm:inline">Main Menu</span>
             </button>
             <div className="w-full max-w-md text-center">
-                <img src="https://raw.githubusercontent.com/niwde787/CJF/main/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto mb-8" />
+                <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto mb-8" />
                 <h1 className="text-3xl font-bold text-[var(--text-primary)]">Welcome, Coach!</h1>
                 <p className="mt-2 text-lg text-[var(--text-secondary)]">Let's get your team set up.</p>
 

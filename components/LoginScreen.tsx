@@ -53,7 +53,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onBack, initialMode = 'login'
                     <button onClick={onBack} className="absolute left-0 top-1/2 -translate-y-1/2 p-2 text-[var(--text-secondary)] hover:text-white rounded-full hover:bg-white/10 transition-colors" aria-label="Go back">
                         <ChevronLeftIcon className="w-6 h-6" />
                     </button>
-                    <img src="https://raw.githubusercontent.com/niwde787/CJF/main/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto" />
+                    <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto" />
                 </div>
 
                 <form onSubmit={handleAuth} className="glass-effect rounded-2xl p-8 shadow-2xl animate-fade-in">
