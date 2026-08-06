@@ -47,7 +47,7 @@ const PreAuthFooter: React.FC = () => {
     const [syncState, setSyncState] = useState<PreAuthSyncState>('idle');
 
     useEffect(() => {
-        fetch('/metadata.json')
+        fetch('./metadata.json')
             .then(response => response.json())
             .then(data => {
                 if (data && data.name) {

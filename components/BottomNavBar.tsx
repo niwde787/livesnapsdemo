@@ -75,7 +75,7 @@ export const BottomNavBar: React.FC = () => {
     const [versionDate, setVersionDate] = useState('');
 
     useEffect(() => {
-        fetch('/metadata.json')
+        fetch('./metadata.json')
             .then(response => response.json())
             .then(data => {
                 if (data && data.name) {

@@ -8,7 +8,7 @@ const RoleSelectionScreen: React.FC<RoleSelectionScreenProps> = ({ onRoleSelect 
     return (
         <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center items-center p-4">
             <div className="w-full max-w-2xl text-center">
-                <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto mb-8" />
+                <img src="./icons/SNAPS_S.svg" alt="Snaps Logo" className="h-24 mx-auto mb-8" />
                 <h1 className="text-3xl font-bold text-[var(--text-primary)]">How will you be using Live Snaps?</h1>
                 <p className="mt-2 text-lg text-[var(--text-secondary)]">Choose your role to get started.</p>
 

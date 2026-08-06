@@ -9,7 +9,7 @@ import { DEFAULT_OFFENSE_FORMATIONS, DEFAULT_DEFENSE_FORMATIONS, DEFAULT_SPECIAL
 const tabOrder: ActiveTab[] = ['overview', 'game', 'play-log', 'roster', 'formations', 'insights', 'leaderboards'];
 type SyncState = 'idle' | 'syncing' | 'synced' | 'offline';
 
-const DEFAULT_FIELD_LOGO = "https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_H.svg";
+const DEFAULT_FIELD_LOGO = "./icons/SNAPS_H.svg";
 
 const DEFAULT_CUSTOM_THEME: CustomTheme = {
   bgPrimary: '#111827',
@@ -185,7 +185,7 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
     const [defaultIconSheet, setDefaultIconSheet] = useState<string>('');
     
     useEffect(() => {
-        fetch('/assets/icons.svg').then(res => res.text()).then(setDefaultIconSheet).catch(console.error);
+        fetch('./icons/icons.svg').then(res => res.text()).then(setDefaultIconSheet).catch(console.error);
     }, []);
 
     useEffect(() => {

@@ -104,7 +104,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({ setAuthPath }) => {
     return (
         <div className="min-h-screen main-menu-background flex flex-col justify-center items-center p-4 sm:p-6">
             <div className="relative z-10 w-full max-w-4xl text-center">
-                <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-4" />
+                <img src="./icons/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-4" />
                 <h1 className="text-3xl font-bold text-white mb-2">Welcome to Live Snaps</h1>
                 <p className="text-lg text-gray-300 max-w-xl mx-auto mb-10">
                     The all-in-one digital toolkit for modern football coaching. Track plays, analyze players, and generate AI-powered insights.

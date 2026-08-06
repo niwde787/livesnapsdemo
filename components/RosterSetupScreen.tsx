@@ -66,7 +66,7 @@ const RosterSetupScreen: React.FC<RosterSetupScreenProps> = ({ user, onComplete 
     return (
         <div className="min-h-screen bg-[var(--bg-primary)] flex flex-col justify-center items-center p-4">
             <div className="w-full max-w-2xl text-center">
-                 <img src="https://raw.githubusercontent.com/niwde787/livesnapsdemo/main/assets/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-6" />
+                 <img src="./icons/SNAPS_S.svg" alt="Snaps Logo" className="h-20 mx-auto mb-6" />
                 <h1 className="text-3xl font-bold text-[var(--text-primary)]">Set Up Your Roster</h1>
                 <p className="mt-2 text-lg text-[var(--text-secondary)]">Add players for the season. You can add more or import a roster later.</p>
 

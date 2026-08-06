@@ -14,15 +14,7 @@ export default defineConfig(({ mode }) => {
       },
       plugins: [
         react(),
-        tailwindcss(),
-        {
-          name: 'remove-crossorigin',
-          transformIndexHtml(html) {
-            // Only replace crossorigin on script and link tags that point to our own assets
-            return html.replace(/<script type="module" crossorigin src=/g, '<script type="module" crossorigin="use-credentials" src=')
-                       .replace(/<link rel="stylesheet" crossorigin href=/g, '<link rel="stylesheet" crossorigin="use-credentials" href=');
-          }
-        }
+        tailwindcss()
       ],
       define: {
         'process.env.API_KEY': JSON.stringify("") // Removed to prevent client-side injection
