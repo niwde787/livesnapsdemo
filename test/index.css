@@ -11,6 +11,7 @@
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Barlow Condensed", "Inter", ui-sans-serif, system-ui, sans-serif;
 
   --color-custom-orange: #ff6b00;
   --color-custom-yellow: #ffcc00;
@@ -241,6 +242,127 @@
         backdrop-filter: blur(16px);
         border: 1px solid var(--border-primary);
       }
+
+      /* ===== Game Day theme (visual Phase 1) ===== */
+      [data-theme="gameday"] {
+        /* Backgrounds */
+        --bg-primary: #07090B;
+        --bg-secondary: #12161B;
+        --bg-tertiary: #1B2027;
+        --bg-glass-effect: rgba(18, 22, 27, 0.92);
+
+        /* Borders */
+        --border-primary: #262C34;
+
+        /* Text */
+        --text-primary: #F2F4F7;
+        --text-secondary: #A3ABB6;
+
+        /* Accents (volt) */
+        --accent-primary: #D4FF3A;
+        --accent-primary-hover: #E2FF6E;
+        --accent-button-primary: var(--accent-primary);
+        --accent-button-primary-hover: var(--accent-primary-hover);
+        --accent-button-text-color: #07090B;
+
+        --accent-secondary: #4C8DFF;      /* Offense */
+        --accent-secondary-hover: #6EA2FF;
+
+        --accent-defense: #FF5A5F;
+        --accent-defense-hover: #FF7A7E;
+
+        --accent-special: #B18CFF;
+        --accent-special-hover: #C4A6FF;
+
+        /* Semantic & Status */
+        --accent-danger: #FF5A5F;
+        --accent-danger-hover: #E54A4F;
+        --accent-warning: #F5A524;
+
+        --status-playing: #4C8DFF;
+        --status-injured: var(--accent-danger);
+        --status-absent: var(--accent-warning);
+        --status-discipline: var(--accent-special);
+
+        --status-playing-text: #FFFFFF;
+        --status-injured-text: #07090B;
+        --status-absent-text: #07090B;
+        --status-discipline-text: #07090B;
+
+        --logo-color: var(--accent-primary);
+      }
+
+      [data-theme="gameday"] body { background: var(--bg-primary); }
+
+      [data-theme="gameday"] h1, [data-theme="gameday"] h2, [data-theme="gameday"] h3 {
+        font-family: var(--font-display);
+        font-style: italic;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .02em;
+      }
+
+      [data-theme="gameday"] .font-mono {
+        font-family: var(--font-display);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+      }
+
+      /* Edgier corners (.rounded-full untouched) */
+      [data-theme="gameday"] .rounded-md { border-radius: 4px; }
+      [data-theme="gameday"] .rounded-lg { border-radius: 6px; }
+      [data-theme="gameday"] .rounded-xl { border-radius: 8px; }
+      [data-theme="gameday"] .rounded-2xl { border-radius: 10px; }
+      [data-theme="gameday"] .rounded-3xl { border-radius: 12px; }
+
+      /* Flat surfaces */
+      [data-theme="gameday"] .glass-effect {
+        background: var(--bg-secondary);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        border: 1px solid var(--border-primary);
+      }
+
+      /* Primary buttons: dark text on volt, angled cut */
+      /* Angled cut only on wide text buttons (they carry px-*), never round or small square ones */
+      [data-theme="gameday"] button.bg-\[var\(--accent-primary\)\][class*="px-"]:not(.rounded-full),
+      [data-theme="gameday"] a.bg-\[var\(--accent-primary\)\][class*="px-"]:not(.rounded-full) {
+        clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+      }
+      [data-theme="gameday"] button.bg-\[var\(--accent-primary\)\],
+      [data-theme="gameday"] a.bg-\[var\(--accent-primary\)\] {
+        color: var(--accent-button-text-color) !important;
+        font-family: var(--font-display);
+        font-style: italic;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: .03em;
+      }
+      /* Non-button volt elements (badges): dark text, no clip */
+      [data-theme="gameday"] .bg-\[var\(--accent-primary\)\]:not(button):not(a) {
+        color: var(--accent-button-text-color) !important;
+      }
+      /* Other volt surfaces (e.g. the clock button) also need dark text */
+      [data-theme="gameday"] .bg-\[var\(--accent-button-primary\)\] {
+        color: var(--accent-button-text-color) !important;
+      }
+
+      /* Selection glow: keeps Tailwind's ring width, adds a volt glow */
+      [data-theme="gameday"] .ring-\[var\(--accent-primary\)\] {
+        box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow, 0 0 #0000), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), 0 0 14px rgba(212, 255, 58, .35);
+      }
+
+      /* Bottom nav active item (aria-current="page") */
+      [data-theme="gameday"] button[aria-current="page"] {
+        color: var(--accent-primary);
+        box-shadow: inset 0 3px 0 var(--accent-primary);
+      }
+
+      /* Reusable opt-in utilities for later phases */
+      .gd-angle { clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+      .gd-cut { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+      .gd-glow { box-shadow: 0 0 24px rgba(212, 255, 58, .35); }
+      .gd-num { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
 
       .logo-img {
         -webkit-mask-image: url('./icons/SNAPS_H.svg');

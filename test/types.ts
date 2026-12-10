@@ -223,7 +223,7 @@ export enum PlayResult {
 
 export type ActiveTab = 'overview' | 'game' | 'roster' | 'play-log' | 'formations' | 'insights' | 'leaderboards';
 export type NavBarPosition = 'bottom' | 'top' | 'left' | 'right';
-export type Theme = 'dark' | 'light' | 'material-you' | 'custom';
+export type Theme = 'gameday' | 'dark' | 'light' | 'material-you' | 'custom';
 
 export interface CustomTheme {
     bgPrimary: string;

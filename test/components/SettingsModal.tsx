@@ -12,6 +12,7 @@ interface SettingsModalProps {
 }
 
 const THEMES: { value: Theme; label: string }[] = [
+    { value: 'gameday', label: 'Game Day' },
     { value: 'dark', label: 'Classic Dark' },
     { value: 'light', label: 'Daylight' },
     { value: 'material-you', label: 'Material You' },
@@ -581,7 +582,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
                             </div>
                             <div>
                                 <label className="block text-sm font-medium text-[var(--text-secondary)]">Theme</label>
-                                <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-2 rounded-lg bg-[var(--bg-secondary)] p-1">
+                                <div className="mt-2 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2 rounded-lg bg-[var(--bg-secondary)] p-1">
                                     {THEMES.map(th => (
                                         <button
                                             key={th.value}

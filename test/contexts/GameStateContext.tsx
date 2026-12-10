@@ -382,7 +382,8 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
         try {
             await saveUserSettingsToFirebase(user.uid, { theme: newTheme });
             setSyncState('synced');
-            showToast(`Theme updated to ${newTheme}.`, 'info');
+            const themeNames: Record<string, string> = { gameday: 'Game Day', dark: 'Classic Dark', light: 'Daylight', 'material-you': 'Material You', custom: 'Custom' };
+            showToast(`Theme updated to ${themeNames[newTheme] || newTheme}.`, 'info');
         } catch (error) {
             setSyncState('offline');
             showToast('Failed to save theme.', 'error');
