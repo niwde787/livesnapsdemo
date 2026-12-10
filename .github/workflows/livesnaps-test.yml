@@ -1,0 +1,50 @@
+# Checks LiveSnaps Core 2.92.1 in the test/ folder. It never deploys anything:
+# the existing deploy.yml (root app, main branch) is unchanged.
+name: LiveSnaps test folder checks
+
+on:
+  push:
+    paths:
+      - "test/**"
+      - ".github/workflows/livesnaps-test.yml"
+  pull_request:
+    paths:
+      - "test/**"
+      - ".github/workflows/livesnaps-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: test/package-lock.json
+      - name: Setup Java (Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install (exactly what the lockfile pins)
+        run: npm ci
+      - name: Type-check
+        run: npx tsc --noEmit
+      - name: Unit and server tests
+        run: npm test
+      - name: Firestore rules tests (emulator)
+        run: npm run test:rules
+      - name: Build
+        run: npm run build
+      - name: No server file in the public site
+        run: test ! -e dist/server.cjs

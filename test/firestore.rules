@@ -1,0 +1,63 @@
+rules_version = '2';
+
+// LiveSnaps Firestore rules — Wave 0 (see livesnaps/relay in the Apps Dev project).
+//
+// What these enforce:
+//  - Only the owner can write their own users/{uid} doc and its weeks/plays. (SEC-04)
+//  - A user can set their own role only once, and only to 'coach' or 'viewer';
+//    after that `role` cannot be changed from the browser. (SEC-01, SEC-02)
+//  - Admin is a server-set custom claim (request.auth.token.admin), not this field.
+//  - Account deletion and role changes happen on the server (Admin SDK bypasses rules).
+//
+// Known gap, kept on purpose so Gamecast keeps working (SEC-03, decision 3 in the report):
+// any signed-in user can read team docs, weeks and plays. Closing it needs a public
+// team summary collection and a viewer-safe roster, planned for a later wave.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function selfAssignableRole(role) {
+      return role in ['coach', 'viewer'];
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if isOwner(uid)
+        && (!('role' in request.resource.data) || selfAssignableRole(request.resource.data.role));
+
+      allow update: if isOwner(uid)
+        && (
+          // role untouched
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+          // or first-time role choice on a doc that had none
+          || (!('role' in resource.data) && selfAssignableRole(request.resource.data.role))
+        );
+
+      allow delete: if false;
+
+      match /weeks/{weekId} {
+        allow read: if signedIn();
+        allow write: if isOwner(uid);
+
+        match /plays/{playId} {
+          allow read: if signedIn();
+          allow write: if isOwner(uid);
+        }
+      }
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

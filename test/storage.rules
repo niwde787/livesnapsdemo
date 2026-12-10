@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// LiveSnaps does not use Cloud Storage today (photos are stored in Firestore).
+// Keep the bucket closed until it is used on purpose.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
