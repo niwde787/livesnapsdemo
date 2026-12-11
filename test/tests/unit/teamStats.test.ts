@@ -61,11 +61,11 @@ describe('W2-R-06: first downs only on scrimmage snaps', () => {
       P({ down: 1, startYardLine: 25, yardsGained: 3, playResult: PlayResult.Run })];
     expect(stats(plays).ourStats.firstDowns).toBe(0);
   });
-  it('a 60-yard TD run on 1st & 10 is a first down; a goal-to-go TD is not', () => {
+  it('every scrimmage TD is a first down, goal to go included (SIM-01, official stats convention)', () => {
     const long = [P({ down: 1, startYardLine: 40, yardsGained: 60, playResult: PlayResult.RunTouchdown })];
     expect(stats(long).ourStats.firstDowns).toBe(1);
     const goal = [P({ down: 1, startYardLine: 92, yardsGained: 4, playResult: PlayResult.Run }), P({ down: 2, startYardLine: 96, yardsGained: 4, playResult: PlayResult.RunTouchdown })];
-    expect(stats(goal).ourStats.firstDowns).toBe(0);
+    expect(stats(goal).ourStats.firstDowns).toBe(1); // the TD, not the 4-yard run
   });
   it('opponent touchdowns are treated the same whatever the result name', () => {
     for (const r of [PlayResult.OpponentScored, PlayResult.OpponentTouchdownRun]) {

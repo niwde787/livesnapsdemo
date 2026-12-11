@@ -50,18 +50,17 @@ const isScrimmageSnap = (p: Play, isOurDrive: boolean) =>
 /**
  * Did this scrimmage snap earn a first down? The same series logic as the down & distance display:
  * the next snap would be a new set of downs for the same team, or it was an automatic first down.
- * A touchdown counts when it covered the distance needed (a goal-to-go TD does not), the usual
- * stats convention. Kicks, returns and tries never count. (LOG-14, W2-R-06)
+ * Every touchdown scored from scrimmage counts, goal to go included (the official statistics
+ * convention, confirmed by replaying Super Bowl LVII: SIM-01). Kicks, returns and tries never count. (LOG-14, W2-R-06)
  */
 export const earnedFirstDown = (drivePlays: Play[], index: number, isOurDrive: boolean): boolean => {
     const play = drivePlays[index];
     if (!isScrimmageSnap(play, isOurDrive)) return false;
     if (play.isAutoFirstDown) return true;
-    if (isTouchdownFor(play, isOurDrive)) {
-        const before = index > 0 ? computeNextPlayState(drivePlays[index - 1], drivePlays.slice(0, index), isOurDrive) : null;
-        const needed = before && before.isOurDrive === isOurDrive ? before.distance : 10;
-        return typeof needed === 'number' && Math.abs(play.yardsGained ?? 0) >= needed;
-    }
+    // A touchdown scored from scrimmage by the snapping team always counts as a first down, goal to
+    // go included (NFL play-by-play data and the NCAA/high-school statistics rules). Returns of
+    // turnovers and kicks are not snaps of the scoring team, so they never count. SIM-01
+    if (isTouchdownFor(play, isOurDrive)) return true;
     const state = computeNextPlayState(play, drivePlays.slice(0, index + 1), isOurDrive);
     if (state.isOurDrive !== isOurDrive || state.down !== 1) return false;
     // A penalty on 1st down that is replayed (1st & 5, 1st & 20) is not a new set of downs.
