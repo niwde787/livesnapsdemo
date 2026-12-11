@@ -2,7 +2,7 @@ import DOMPurify from 'dompurify';
 import { PlayResult, PlayType, PlayerStatus, Play, Drive, Player, Highlight } from './types';
 import { POSITION_FULL_NAMES } from './constants';
 import { getFootballRule, PlayRules } from './rules';
-import { endSpot, offenseYards } from './logic/fieldPosition';
+import { activeLivePenalty, endSpot, livePenaltyYards, offenseYards } from './logic/fieldPosition';
 
 export const deepCopy = <T>(obj: T): T => JSON.parse(JSON.stringify(obj));
 
@@ -178,6 +178,13 @@ export const getPlayResultOptionsForType = (playType: PlayType): { label: string
           ],
         },
         {
+            label: 'Opponent Kicking',
+            options: [
+                PlayResult.OpponentFieldGoalGood,
+                PlayResult.OpponentFieldGoalMissed,
+            ]
+        },
+        {
             label: 'Defending PAT (Opponent Conversion)',
             options: [
                 PlayResult.OpponentPAT1ptGood,
@@ -239,7 +246,9 @@ export const getPlayResultOptionsForType = (playType: PlayType): { label: string
           options: [
             PlayResult.KickoffTackle,
             PlayResult.KickoffTouchback,
+            PlayResult.KickoffTouchbackReceived,
             PlayResult.KickoffOutOfBounds,
+            PlayResult.KickoffFumbleRecovered,
             PlayResult.OnsideKickRecovered,
             PlayResult.OnsideKickLost,
             PlayResult.KickoffReturnTD_Opponent,
@@ -258,6 +267,7 @@ export const getPlayResultOptionsForType = (playType: PlayType): { label: string
             PlayResult.BlockedPuntReturnTD,
             PlayResult.BlockedFieldGoalReturnTD,
             PlayResult.MuffedPuntLost,
+            PlayResult.PuntMuffRecovered,
           ],
         },
         { label: 'Penalties', options: penaltyOptions }
@@ -344,7 +354,9 @@ export const calculateDrives = (playHistory: (Play & { __originalIndex?: number 
 
         let endOfDrive = false;
         if (lastPlayInDrive) {
-            endOfDrive = driveEndingResults.includes(lastPlayInDrive.playResult) ||
+            const replayedTurnoverOnDowns = lastPlayInDrive.playResult === PlayResult.TurnoverOnDowns
+                && !!activeLivePenalty(lastPlayInDrive) && !lastPlayInDrive.livePenalty?.lossOfDown;
+            endOfDrive = (driveEndingResults.includes(lastPlayInDrive.playResult) && !replayedTurnoverOnDowns) ||
                          currentPossessionTeam !== playPossessionTeam ||
                          // Halftime always ends a drive, even when no play was logged in Q3 (Q2 → Q4). W4-01
                          isHalftimeBreak(lastPlayInDrive.quarter, item.play.quarter);
@@ -383,7 +395,7 @@ export const calculateDrives = (playHistory: (Play & { __originalIndex?: number 
     return driveGroups.map((drive, index) => {
         const firstPlay = drive[0].play;
         const lastPlay = drive[drive.length - 1].play;
-        const yards = drive.reduce((sum, { play }) => sum + offenseYards(play), 0); // penalties signed by who committed them (LOG-07)
+        const yards = drive.reduce((sum, { play }) => sum + offenseYards(play, play.startYardLine), 0); // penalties signed by who committed them (LOG-07)
         
         const firstTime = parseGameTime(firstPlay.gameTime);
         const lastTime = parseGameTime(lastPlay.gameTime);
@@ -503,7 +515,7 @@ export const sanitizeLogoSvg = (svg: string | null | undefined): string => {
   return /^\s*<svg[\s>]/i.test(clean) ? clean : '';
 };
 
-export const generatePlayDescription = (play: Play, playerMap: Map<string, Player>): string => {
+const describePlay = (play: Play, playerMap: Map<string, Player>): string => {
     const yards = play.yardsGained ?? 0;
     const yardsStr = yards > 0 ? ` for ${yards} yards` : yards < 0 ? ` for a loss of ${Math.abs(yards)} yards` : ` for no gain`;
 
@@ -565,9 +577,32 @@ export const generatePlayDescription = (play: Play, playerMap: Map<string, Playe
             return `${getName(h.kickerId)} punts.`;
         case PlayResult.PenaltyAccepted:
             return `PENALTY on ${play.penaltyOn}, ${yards} yards.`;
+        case PlayResult.OpponentFieldGoalGood:
+            return `Opponent field goal is GOOD.`;
+        case PlayResult.OpponentFieldGoalMissed:
+            return `Opponent field goal is NO GOOD.`;
+        case PlayResult.KickoffTouchbackReceived:
+            return `Kickoff into the end zone, touchback. We start at our 25.`;
+        case PlayResult.PuntMuffRecovered:
+            return `The opponent muffs the punt, and we recover!`;
+        case PlayResult.KickoffFumbleRecovered:
+            return `The opponent fumbles the kickoff return, and we recover!`;
         default:
             return play.playResult || "Play recorded.";
     }
+};
+
+/** The play text, plus a short note when a penalty was accepted on a play that counts. W5-03 */
+export const generatePlayDescription = (play: Play, playerMap: Map<string, Player>): string => {
+    const base = describePlay(play, playerMap);
+    const lp = activeLivePenalty(play);
+    if (!lp) return base;
+    // The ENFORCED distance (half the distance to the goal can cut it), rounded; inches under a yard.
+    const enforced = livePenaltyYards(play);
+    const who = lp.team === 'us' ? 'us' : 'the opponent';
+    const cut = enforced < lp.yards ? ' (half the distance)' : '';
+    const note = enforced < 1 ? ` + penalty on ${who}, inches${cut}` : ` + ${Math.round(enforced)}-yard penalty on ${who}${cut}`;
+    return /[.!]$/.test(base) ? `${base.slice(0, -1)}${note}${base.slice(-1)}` : `${base}${note}`;
 };
 
 export const generateSportscasterNarration = (play: Play, playerMap: Map<string, Player>, teamName: string, teamCity: string): string => {

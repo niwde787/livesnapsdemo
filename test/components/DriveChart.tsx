@@ -72,7 +72,7 @@ const DriveChart: React.FC<DriveChartProps> = ({ drivePlays, currentPlay, fieldL
         const yPos = (index + 1) * verticalOffset;
         const startX = play.startYardLine || 0; // 0-100 scale
         // Penalties drawn in the direction they moved the ball (same as the drive summary). W2-R-09
-        const moved = offenseYards(play);
+        const moved = offenseYards(play, play.startYardLine);
         let endX = startX + (isDefensiveDrive ? -moved : moved);
         
         endX = Math.max(0, Math.min(100, endX));

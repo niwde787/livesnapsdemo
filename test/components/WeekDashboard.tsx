@@ -254,7 +254,8 @@ export const ScoringSummaryCard: React.FC<{ playHistory: Play[] }> = ({ playHist
             PlayResult.TwoPointConversion_Run_Good, PlayResult.OffensiveSafety, PlayResult.DefensiveSafety,
             PlayResult.OffensiveFumbleRecoveryTD, PlayResult.InterceptionReturnTD, PlayResult.FumbleReturnTD,
             PlayResult.KickReturnTD, PlayResult.PuntReturnTD, PlayResult.OpponentTouchdownRun,
-            PlayResult.OpponentTouchdownPass, PlayResult.OpponentPAT1ptGood, PlayResult.OpponentPAT2ptGood
+            PlayResult.OpponentTouchdownPass, PlayResult.OpponentPAT1ptGood, PlayResult.OpponentPAT2ptGood,
+            PlayResult.OpponentFieldGoalGood
         ];
         
         return playHistory.filter(p => scoringResults.includes(p.playResult as PlayResult)).slice(-10).reverse();

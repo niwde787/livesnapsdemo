@@ -8,6 +8,9 @@ import DriveChart from './DriveChart';
 import TeamFormation from './TeamFormation';
 import { ChevronRightIcon } from './icons';
 import { useGameState } from '../contexts/GameStateContext';
+import LivePenaltyFields from './LivePenaltyFields';
+import { canHaveLivePenalty } from '../logic/fieldPosition';
+import { LivePenaltyDraft, draftToLivePenalty, emptyLivePenaltyDraft, livePenaltyError, livePenaltyPreview } from '../logic/livePenalty';
 
 // Schema for play details validation
 const PlayDetailsSchema = z.object({
@@ -20,6 +23,13 @@ const PlayDetailsSchema = z.object({
     isAutoFirstDown: z.boolean().optional(),
     isLossOfDown: z.boolean().optional(),
     isRepeatDown: z.boolean().optional(),
+    livePenalty: z.object({
+        team: z.enum(['us', 'opponent']),
+        yards: z.number().int().min(1).max(99),
+        enforcedFrom: z.enum(['previous_spot', 'end_of_play']),
+        autoFirstDown: z.boolean().optional(),
+        lossOfDown: z.boolean().optional(),
+    }).refine(lp => !(lp.autoFirstDown && lp.lossOfDown), { message: 'A penalty cannot be both an automatic first down and a loss of down.' }).optional(),
     gameTime: z.string(),
     playDuration: z.number().min(0),
 });
@@ -350,6 +360,8 @@ const PlayDetailsModalContent: React.FC = () => {
     const [isAutoFirstDown, setIsAutoFirstDown] = useState(false);
     const [isLossOfDown, setIsLossOfDown] = useState(false);
     const [isRepeatDown, setIsRepeatDown] = useState(false);
+    // "Penalty on this play" (W5-03): a penalty accepted on a play that counts.
+    const [livePenaltyDraft, setLivePenaltyDraft] = useState<LivePenaltyDraft>(emptyLivePenaltyDraft);
 
   const playerMap = useMemo(() => new Map(allPlayers.map(p => [p.id, p])), [allPlayers]);
   const playersOnField = useMemo(() => {
@@ -471,6 +483,10 @@ const PlayDetailsModalContent: React.FC = () => {
             throw new Error("Please enter a valid yard line between 0 and 50.");
         }
 
+        const showLivePenalty = canHaveLivePenalty(playResult);
+        const liveError = showLivePenalty ? livePenaltyError(livePenaltyDraft) : null;
+        if (liveError) throw new Error(liveError);
+
         const startTimeSeconds = currentGameTime;
         const endTimeSeconds = parseGameTime(endTime) ?? startTimeSeconds;
         const duration = Math.max(0, startTimeSeconds - endTimeSeconds);
@@ -486,7 +502,8 @@ const PlayDetailsModalContent: React.FC = () => {
             penaltyOn: penaltyOn ?? undefined, 
             isAutoFirstDown, 
             isLossOfDown, 
-            isRepeatDown 
+            isRepeatDown,
+            livePenalty: showLivePenalty ? draftToLivePenalty(livePenaltyDraft) : undefined,
         };
 
         // Validate with Zod
@@ -529,6 +546,18 @@ const PlayDetailsModalContent: React.FC = () => {
       return lastDrive.plays.map(p => p.play);
   }, [playHistory, quarter]);
 
+
+  const livePenaltyPreviewText = useMemo(() => {
+    if (!livePenaltyDraft.enabled || !canHaveLivePenalty(playResult)) return null;
+    const lp = draftToLivePenalty(livePenaltyDraft);
+    if (!lp) return null;
+    const prior = insertionIndex !== null ? playHistory.slice(0, insertionIndex) : playHistory;
+    const trial: Play = {
+        type: playType, formationName, playerIds: new Set(), timestamp: Date.now(), down, startYardLine,
+        yardsGained: parseInt(yardsGained, 10) || 0, playResult, quarter, livePenalty: lp,
+    };
+    try { return livePenaltyPreview(prior, trial); } catch { return null; }
+  }, [livePenaltyDraft, playResult, playHistory, insertionIndex, playType, formationName, down, startYardLine, yardsGained, quarter]);
 
   const currentPlayForChart = useMemo((): Play => ({
     type: playType,
@@ -605,6 +634,9 @@ const PlayDetailsModalContent: React.FC = () => {
                                 ))}
                             </select>
                         </div>
+                        {canHaveLivePenalty(playResult) && (
+                            <LivePenaltyFields idPrefix="play-details" draft={livePenaltyDraft} onChange={setLivePenaltyDraft} preview={livePenaltyPreviewText} />
+                        )}
                         {playResult === PlayResult.PenaltyAccepted && (
                             <fieldset className="space-y-2 border-t border-[var(--border-primary)] pt-3">
                                 <legend className="text-sm font-bold text-[var(--text-secondary)] pb-1">Common Penalties</legend>

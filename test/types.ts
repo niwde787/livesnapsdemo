@@ -98,6 +98,20 @@ export interface Play {
     isAutoFirstDown?: boolean;
     isLossOfDown?: boolean;
     isRepeatDown?: boolean;
+    /**
+     * A penalty on a play that counts (W5-03). The play keeps its own result and yards; the penalty
+     * moves the ball afterwards. Old plays have none. Half the distance to the goal always applies.
+     */
+    livePenalty?: {
+        /** Who committed it: our team or the opponent (a team, not a side, so it works across kicks and turnovers). */
+        team: 'us' | 'opponent';
+        /** Distance, positive. */
+        yards: number;
+        /** 'previous_spot' wipes out the play's own yards; 'end_of_play' enforces from where the play ended. */
+        enforcedFrom: 'previous_spot' | 'end_of_play';
+        autoFirstDown?: boolean;
+        lossOfDown?: boolean;
+    };
     __originalIndex?: number; // for filtering
 }
 
@@ -186,9 +200,14 @@ export enum PlayResult {
     BlockedPuntReturnTD = 'Blocked Punt Return TD',
     BlockedFieldGoalReturnTD = 'Blocked FG Return TD',
     MuffedPuntLost = 'Muffed Punt (Lost)',
+    PuntMuffRecovered = 'Punt - Muff Recovered (by us)',
+    KickoffFumbleRecovered = 'Kickoff - Fumble Recovered (by us)',
+    KickoffTouchbackReceived = 'Kickoff - Touchback (Received)',
 
     // Opponent Scoring - to be recorded on a defensive play
     OpponentScored = 'Opponent Scored', // Generic
+    OpponentFieldGoalGood = 'Opponent Field Goal Good',
+    OpponentFieldGoalMissed = 'Opponent Field Goal Missed',
     OpponentTouchdownRun = 'Opponent Touchdown (Run)',
     OpponentTouchdownPass = 'Opponent Touchdown (Pass)',
     OpponentPAT1ptGood = 'Opponent PAT (1pt Good)',

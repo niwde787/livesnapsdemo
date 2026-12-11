@@ -1,7 +1,7 @@
 // Team stats for the game (Wave 2, LOG-14). Pure, unit tested.
 import { Drive, Play, PlayResult, PlayType, TeamStats } from '../types';
 import { parseGameTime } from '../utils';
-import { computeNextPlayState, isAcceptedPenalty, isManualAdjustment, isOffsettingPenalty } from './fieldPosition';
+import { activeLivePenalty, computeNextPlayState, isAcceptedPenalty, isManualAdjustment, isOffsettingPenalty, livePenaltyBase, livePenaltyYards, offenseYards, reachedLineToGain } from './fieldPosition';
 import { getFootballRule } from '../rules';
 
 const emptyStats = (): TeamStats => ({ firstDowns: 0, totalYards: 0, passingYards: 0, rushingYards: 0, turnovers: 0, penalties: 0, penaltyYards: 0, timeOfPossession: 0, thirdDownAttempts: 0, thirdDownConversions: 0, fourthDownAttempts: 0, fourthDownConversions: 0, patAttempts: 0, patConversions: 0 });
@@ -17,6 +17,8 @@ export const OPPONENT_TURNOVER_RESULTS = new Set<string>([
     PlayResult.Interception, PlayResult.InterceptionReturnTD,
     PlayResult.FumbleRecovery, PlayResult.FumbleReturnTD,
     PlayResult.BlockedKickRecovery,
+    // We recovered their muff or fumble on a kick: a change of possession caused by their mistake. W5-06
+    PlayResult.PuntMuffRecovered, PlayResult.KickoffFumbleRecovered,
 ]);
 
 const OUR_PAT_GOOD = new Set<string>([
@@ -41,11 +43,19 @@ const isTouchdownFor = (p: Play, isOurDrive: boolean) => {
     return isOurDrive ? rule.score.us >= 6 : rule.score.opponent >= 6;
 };
 const isPenaltyResult = (p: Play) => isAcceptedPenalty(p) || isOffsettingPenalty(p) || p.playResult === PlayResult.PenaltyDeclined;
+/** A play whose down a live penalty can replay: it keeps the ball (or is a turnover on downs, which the foul undoes). */
+const isReplayableSituation = (p: Play) => {
+    const s = getFootballRule(p.playResult || '').nextSituation;
+    return s === 'keep' || s === 'turnover_on_downs';
+};
 const isTry = (p: Play) => /PAT|Conv\.|2pt|Conversion/.test(p.playResult || '');
+
+/** Opponent field goals are kicks recorded on a Defense play: no snap, no downs, no yards. W5-04 */
+const OPPONENT_KICK_RESULTS = new Set<string>([PlayResult.OpponentFieldGoalGood, PlayResult.OpponentFieldGoalMissed]);
 
 /** A scrimmage snap of the team that has the ball (kicks and returns are not). W2-R-06 */
 const isScrimmageSnap = (p: Play, isOurDrive: boolean) =>
-    (isOurDrive ? p.type === PlayType.Offense : p.type === PlayType.Defense) && !isTry(p);
+    (isOurDrive ? p.type === PlayType.Offense : p.type === PlayType.Defense) && !isTry(p) && !OPPONENT_KICK_RESULTS.has(p.playResult || '');
 
 /**
  * Did this scrimmage snap earn a first down? The same series logic as the down & distance display:
@@ -56,15 +66,23 @@ const isScrimmageSnap = (p: Play, isOurDrive: boolean) =>
 export const earnedFirstDown = (drivePlays: Play[], index: number, isOurDrive: boolean): boolean => {
     const play = drivePlays[index];
     if (!isScrimmageSnap(play, isOurDrive)) return false;
+    // A safety is the end of the drive, not a new set of downs: the free kick follows (W5-02 made its next situation a kickoff, which looks like "1st down" here).
+    if (play.playResult === PlayResult.OffensiveSafety || play.playResult === PlayResult.DefensiveSafety) return false;
     if (play.isAutoFirstDown) return true;
     // A touchdown scored from scrimmage by the snapping team always counts as a first down, goal to
     // go included (NFL play-by-play data and the NCAA/high-school statistics rules). Returns of
     // turnovers and kicks are not snaps of the scoring team, so they never count. SIM-01
     if (isTouchdownFor(play, isOurDrive)) return true;
+    // A play with a live penalty: a first down only when the series line is reached (or the foul gives
+    // one). A replayed down is not a new set of downs, even though the spot changed. W5-03
+    const live = activeLivePenalty(play);
+    if (live && isReplayableSituation(play)) {
+        return !!live.autoFirstDown || reachedLineToGain(drivePlays.slice(0, index + 1), isOurDrive);
+    }
     const state = computeNextPlayState(play, drivePlays.slice(0, index + 1), isOurDrive);
     if (state.isOurDrive !== isOurDrive || state.down !== 1) return false;
     // A penalty on 1st down that is replayed (1st & 5, 1st & 20) is not a new set of downs.
-    if (isPenaltyResult(play) && play.down === 1) return state.distance === 10 || state.distance === 'Goal';
+    if (isPenaltyResult(play) && play.down === 1) return reachedLineToGain(drivePlays.slice(0, index + 1), isOurDrive);
     return true;
 };
 
@@ -84,6 +102,9 @@ export const computeTeamStats = (playHistory: Play[], drives: Drive[]): { ourSta
             const converted = earnedFirstDown(plays, i, driveIsOurs);
             if (converted) team.firstDowns++;
             if (isPenaltyResult(play)) return;
+            // A down replayed by a live penalty is not another attempt; the replay will be counted. W5-03
+            const liveFoul = activeLivePenalty(play);
+            if (liveFoul && !converted && !liveFoul.lossOfDown && isReplayableSituation(play)) return;
             const scored = isTouchdownFor(play, driveIsOurs);
             if (play.down === 3) { team.thirdDownAttempts++; if (converted || scored) team.thirdDownConversions++; }
             else if (play.down === 4) { team.fourthDownAttempts++; if (converted || scored) team.fourthDownConversions++; }
@@ -95,15 +116,18 @@ export const computeTeamStats = (playHistory: Play[], drives: Drive[]): { ourSta
         const yards = play.yardsGained ?? 0;
         const result = play.playResult || '';
 
+        // "Previous spot" wipes the play out: its yards don't count for the offense. W5-03
+        const wiped = livePenaltyBase(play) === 'previous_spot';
+
         if (play.type === PlayType.Offense) {
             // Penalty yardage is counted as penalty yards, not offense. LOG-14
-            if (!isPenaltyResult(play)) {
+            if (!isPenaltyResult(play) && !wiped) {
                 ours.totalYards += yards;
                 if (result.toLowerCase().includes('pass') && !result.toLowerCase().includes('interception')) ours.passingYards += yards;
                 if (result.toLowerCase().includes('run')) ours.rushingYards += yards;
             }
         } else if (play.type === PlayType.Defense) {
-            if (!isPenaltyResult(play) && !OPPONENT_TURNOVER_RESULTS.has(result)) theirs.totalYards += yards;
+            if (!isPenaltyResult(play) && !wiped && !OPPONENT_TURNOVER_RESULTS.has(result) && !OPPONENT_KICK_RESULTS.has(result)) theirs.totalYards += yards;
         }
 
         // Turnovers belong to the team that lost the ball (takeaways used to be added to ours).
@@ -116,8 +140,17 @@ export const computeTeamStats = (playHistory: Play[], drives: Drive[]): { ourSta
             if (play.penaltyOn) {
                 const team = weCommitted ? ours : theirs;
                 team.penalties++;
-                team.penaltyYards += Math.abs(yards);
+                // Signed penalties count the ENFORCED distance (half the distance to the goal); legacy ones what was typed. W5-R
+                team.penaltyYards += play.penaltySigned ? Math.abs(offenseYards(play, play.startYardLine)) : Math.abs(yards);
             }
+        }
+
+        // A penalty on a play that counts: one penalty for the team that committed it, with the ENFORCED yards. W5-03
+        const live = activeLivePenalty(play);
+        if (live) {
+            const team = live.team === 'us' ? ours : theirs;
+            team.penalties++;
+            team.penaltyYards += livePenaltyYards(play);
         }
 
         // Time of possession (unchanged: time between this snap and the next one)

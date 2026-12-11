@@ -7,6 +7,9 @@ import { getPlayResultOptionsForType, calculateScoreAdjustments, getLastName, fo
 import { POSITION_FULL_NAMES } from '../constants';
 import { ChevronRightIcon } from './icons';
 import { useGameState } from '../contexts/GameStateContext';
+import LivePenaltyFields from './LivePenaltyFields';
+import { canHaveLivePenalty } from '../logic/fieldPosition';
+import { LivePenaltyDraft, draftFromLivePenalty, draftToLivePenalty, livePenaltyError, livePenaltyPreview } from '../logic/livePenalty';
 
 type HighlightKey = keyof Highlight;
 
@@ -344,6 +347,8 @@ const EditPlayModalContent: React.FC<{ play: Play; playIndex: number }> = ({ pla
     const [isAutoFirstDown, setIsAutoFirstDown] = useState(play.isAutoFirstDown || false);
     const [isLossOfDown, setIsLossOfDown] = useState(play.isLossOfDown || false);
     const [isRepeatDown, setIsRepeatDown] = useState(play.isRepeatDown || false);
+    // "Penalty on this play" (W5-03): a penalty accepted on a play that counts.
+    const [livePenaltyDraft, setLivePenaltyDraft] = useState<LivePenaltyDraft>(() => draftFromLivePenalty(play.livePenalty));
 
     const playResultOptions = useMemo(() => getPlayResultOptionsForType(playType), [playType]);
     
@@ -441,6 +446,13 @@ const EditPlayModalContent: React.FC<{ play: Play; playIndex: number }> = ({ pla
             return;
         }
 
+        const showLivePenalty = canHaveLivePenalty(playResult);
+        const liveError = showLivePenalty ? livePenaltyError(livePenaltyDraft) : null;
+        if (liveError) {
+            alert(liveError);
+            return;
+        }
+
         const displayYardLineNum = parseInt(displayYardLineForRender, 10);
         if (isNaN(displayYardLineNum) || displayYardLineNum < 0 || displayYardLineNum > 50) {
             alert("Please enter a valid yard line between 0 and 50.");
@@ -466,9 +478,19 @@ const EditPlayModalContent: React.FC<{ play: Play; playIndex: number }> = ({ pla
             isAutoFirstDown,
             isLossOfDown,
             isRepeatDown,
+            // undefined removes a penalty that was switched off (or no longer allowed for this result)
+            livePenalty: showLivePenalty ? draftToLivePenalty(livePenaltyDraft) : undefined,
         });
     };
     
+    const livePenaltyPreviewText = useMemo(() => {
+        if (!livePenaltyDraft.enabled || !canHaveLivePenalty(playResult)) return null;
+        const lp = draftToLivePenalty(livePenaltyDraft);
+        if (!lp) return null;
+        const trial: Play = { ...play, down, startYardLine, yardsGained: parseInt(yardsGained, 10) || 0, playResult, livePenalty: lp };
+        try { return livePenaltyPreview(playHistory.slice(0, playIndex), trial); } catch { return null; }
+    }, [livePenaltyDraft, playResult, play, down, startYardLine, yardsGained, playHistory, playIndex]);
+
     const handleSlotClick = (index: number) => {
         setWaveSubState({ isOpen: true, stagedSlotIndex: index });
     };
@@ -570,6 +592,9 @@ const EditPlayModalContent: React.FC<{ play: Play; playIndex: number }> = ({ pla
                                         />
                                     </div>
                                 </div>
+                                {canHaveLivePenalty(playResult) && (
+                                    <LivePenaltyFields idPrefix="edit-play" draft={livePenaltyDraft} onChange={setLivePenaltyDraft} preview={livePenaltyPreviewText} />
+                                )}
                                 {playResult === PlayResult.PenaltyAccepted && (
                                     <fieldset className="space-y-2 border-t border-[var(--border-primary)] pt-3">
                                         <legend className="text-sm font-bold text-[var(--text-secondary)] pb-1">Penalty Details</legend>

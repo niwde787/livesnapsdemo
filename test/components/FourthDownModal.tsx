@@ -1,5 +1,6 @@
 import React from 'react';
 import { useGameState } from '../contexts/GameStateContext';
+import { formatDistance } from '../logic/fieldPosition';
 
 const FourthDownModal: React.FC = () => {
     const { handleFourthDownDecision, nextPlayState } = useGameState();
@@ -9,7 +10,7 @@ const FourthDownModal: React.FC = () => {
             <div className="glass-effect rounded-2xl shadow-2xl w-full max-w-sm animate-fade-in">
                 <header className="p-4 border-b border-[var(--border-primary)]">
                     <h2 className="text-xl font-bold text-[var(--text-primary)] text-center">
-                        4th Down & {nextPlayState.distance}
+                        4th Down & {formatDistance(nextPlayState.distance)}
                     </h2>
                 </header>
                 <main className="p-6 space-y-3">

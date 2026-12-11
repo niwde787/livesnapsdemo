@@ -84,17 +84,25 @@ export const PlayRules: Record<PlayResult | string, FootballRule> = {
     // FGs
     [PlayResult.FieldGoalGood]: { score: { us: 3, opponent: 0 }, driveEnds: true, nextSituation: 'kickoff', nextTab: PlayType.SpecialTeams, clockStops: true },
     [PlayResult.FieldGoalFailed]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_spot', nextTab: PlayType.Defense, clockStops: true },
+    // W5-04: the opponent's field goals. Good: they kick off to us. Missed: our ball at the spot (yards 0 = line of scrimmage).
+    [PlayResult.OpponentFieldGoalGood]: { score: { us: 0, opponent: 3 }, driveEnds: true, nextSituation: 'receive_kickoff', nextTab: PlayType.SpecialTeams, clockStops: true },
+    [PlayResult.OpponentFieldGoalMissed]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_spot', nextTab: PlayType.Offense, clockStops: true },
     [PlayResult.FieldGoalBlocked]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_spot', nextTab: PlayType.Defense, clockStops: true },
 
-    // Safeties
-    [PlayResult.OffensiveSafety]: { score: { us: 0, opponent: 2 }, driveEnds: true, nextSituation: 'defense_1st_10_own_20', nextTab: PlayType.Defense, clockStops: true },
-    [PlayResult.DefensiveSafety]: { score: { us: 2, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_own_20', nextTab: PlayType.Offense, clockStops: true },
+    // Safeties: the team that gave up the safety free-kicks from its own 20. W5-02
+    [PlayResult.OffensiveSafety]: { score: { us: 0, opponent: 2 }, driveEnds: true, nextSituation: 'kickoff', nextTab: PlayType.SpecialTeams, clockStops: true },
+    [PlayResult.DefensiveSafety]: { score: { us: 2, opponent: 0 }, driveEnds: true, nextSituation: 'receive_kickoff', nextTab: PlayType.SpecialTeams, clockStops: true },
 
     // Kickoffs
     [PlayResult.KickoffTackle]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_spot', nextTab: PlayType.Defense, clockStops: false },
     [PlayResult.KickoffTouchback]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_own_25', nextTab: PlayType.Defense, clockStops: true },
     [PlayResult.KickoffOutOfBounds]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_spot', nextTab: PlayType.Defense, clockStops: true },
     
+    // W5-05: we receive the kickoff and take a touchback at our 25 (mirror of our own KickoffTouchback).
+    [PlayResult.KickoffTouchbackReceived]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_own_25', nextTab: PlayType.Offense, clockStops: true },
+    // W5-06: we recover their muff or fumble on a kick.
+    [PlayResult.PuntMuffRecovered]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_spot', nextTab: PlayType.Offense, clockStops: true },
+    [PlayResult.KickoffFumbleRecovered]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_spot', nextTab: PlayType.Offense, clockStops: true },
     [PlayResult.OnsideKickRecovered]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'offense_1st_10_spot', nextTab: PlayType.Offense, clockStops: true },
     [PlayResult.OnsideKickLost]: { score: { us: 0, opponent: 0 }, driveEnds: true, nextSituation: 'defense_1st_10_spot', nextTab: PlayType.Defense, clockStops: true },
     

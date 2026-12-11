@@ -1,11 +1,11 @@
 import React, { createContext, useState, useEffect, useCallback, useMemo, useRef, useContext, ReactNode } from 'react';
 import { Player, Play, PlayType, PlayerStatus, ActiveTab, FormationCollection, ParsedRosterUpdate, ParsedFormation, ParsedOpponentUpdate, WeekData, Formation, PlayResult, Highlight, QuarterSummaryData, FormationStats, FormationPosition, NavBarPosition, ScoreboardProps, PlayerStats, CustomFormations, SelectablePlayType, Theme, CustomTheme, AiSummary, Drive, GameStateContextType, SerializablePlay, StoredGameState, AgeDivision } from '../types';
 import { db, listenToGameState, saveGameStateToFirebase, listenToUserSettings, saveUserSettingsToFirebase, addPlayerToAllWeeks, updatePlayerInAllWeeks, updateRosterForAllWeeks, firestore, deletePlayerFromAllWeeks, saveSchedule, signOut, savePlay, deletePlay, resetPlaysForWeek, markWalkthroughCompleted, deleteWeekCompletely, deleteAllPlaysForWeek, removeWeekFromSchedule, isWeekIdUnused, saveWeekResult, clearWeekResult } from '../firebase';
-import { nextWeekId, shouldConvertToTurnoverOnDowns, saveSignature, insertionSlot } from '../logic/gameLogic';
+import { nextWeekId, resolveAutoTouchdown, shouldConvertToTurnoverOnDowns, saveSignature, insertionSlot } from '../logic/gameLogic';
 import type { ClockAnchor } from '../types';
 import { computeTeamStats } from '../logic/teamStats';
 import { loadJsPdf } from '../logic/pdf';
-import { computeNextPlayState, DEFAULT_NEXT_PLAY_STATE, NextPlayState, isManualAdjustment, isAcceptedPenalty, isOffsettingPenalty, offenseYards } from '../logic/fieldPosition';
+import { activeLivePenalty, canHaveLivePenalty, computeNextPlayState, DEFAULT_NEXT_PLAY_STATE, formatDownAndDistance, NextPlayState, isManualAdjustment, isAcceptedPenalty, isOffsettingPenalty, offenseYards } from '../logic/fieldPosition';
 import { GAME_DATA, WEEKLY_OPPONENTS, WEEKS, WEEKLY_HOME_AWAY, WEEK_DATES, WEEKLY_RESULTS, DEFAULT_PLAYER_IMAGE, BLANK_WEEK_DATA, OFFENSE_DISPLAY_GROUPS, DEFENSE_DISPLAY_GROUPS, ST_DISPLAY_GROUPS, LEAGUE_STANDINGS } from '../constants';
 import { calculateScoreAdjustments, getOrdinal, formatTime, parseGameTime, calculateDrives, deepCopy, getLastName, parseSimpleMarkdown, sanitizeIconSheet } from '../utils';
 import { getFootballRule } from '../rules';
@@ -620,11 +620,11 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
             } else if (rule.nextSituation === 'kickoff') {
                 const kickoffFormation = Object.keys(specialTeamsFormations).find(name => name.toLowerCase().includes('kickoff') && !name.toLowerCase().includes('return'));
                 if (kickoffFormation) setSelectedFormationName(kickoffFormation);
-                showToast('Switching to Special Teams for the kickoff.', 'info');
+                showToast(result === PlayResult.OffensiveSafety ? 'Safety. We free-kick from our 20. Switching to Special Teams.' : 'Switching to Special Teams for the kickoff.', 'info');
             } else if (rule.nextSituation === 'receive_kickoff') {
                 const kickoffReturnFormation = Object.keys(specialTeamsFormations).find(name => name.toLowerCase().includes('kickoff return'));
                 if (kickoffReturnFormation) setSelectedFormationName(kickoffReturnFormation);
-                showToast('Opponent kick is away! Switching to Special Teams for the kickoff return.', 'info');
+                showToast(result === PlayResult.DefensiveSafety ? 'Safety! They free-kick to us. Switching to Special Teams for the return.' : 'Opponent kick is away! Switching to Special Teams for the kickoff return.', 'info');
             }
         } else if (rule.nextTab === PlayType.Defense) {
             if (rule.nextSituation === 'defend_pat') {
@@ -1586,7 +1586,7 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
     const downAndDistance = useMemo(() => {
         if (playHistory.length === 0) return "1st & 10";
         if (nextPlayState.down > 4) return `Turnover on Downs`;
-        return `${getOrdinal(nextPlayState.down)} & ${nextPlayState.distance}`;
+        return formatDownAndDistance(nextPlayState.down, nextPlayState.distance);
     }, [nextPlayState, playHistory.length]);
     
     const handleOpenReportsModal = () => setIsReportsModalOpen(true);
@@ -1768,21 +1768,17 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
         const { playType, playerIds, formationName, lineup } = tempPlayData.current;
 
         let finalDetails = Object.assign({}, details);
+        // A live penalty only exists on results that allow one (not penalties, tries or kicks that lead to one). W5-03
+        if (finalDetails.livePenalty && !canHaveLivePenalty(finalDetails.playResult)) delete finalDetails.livePenalty;
         const startLine = finalDetails.startYardLine ?? 0;
         const yardsGained = finalDetails.yardsGained ?? 0;
-        const currentResult = finalDetails.playResult;
 
-        if (playType === PlayType.Offense) {
-            if (startLine + yardsGained >= 100) {
-                if (currentResult === PlayResult.Run || currentResult === PlayResult.RunOutOfBounds) finalDetails.playResult = PlayResult.RunTouchdown;
-                else if (currentResult === PlayResult.PassCompleted || currentResult === PlayResult.PassCompletedOutOfBounds) finalDetails.playResult = PlayResult.PassTouchdown;
-            }
-        } else if (playType === PlayType.Defense) {
-            if (startLine - yardsGained <= 0) {
-                if (currentResult === PlayResult.DefenseTackle || currentResult === PlayResult.DefensePassDefended) finalDetails.playResult = PlayResult.OpponentScored;
-            }
-        }
-        
+        // Automatic touchdown. A live penalty enforced from the previous spot wipes the play out (no touchdown);
+        // from the end of the play the touchdown stands and the foul is dropped. W5-R (M2)
+        const auto = resolveAutoTouchdown(playType, finalDetails.playResult, startLine, yardsGained, finalDetails.livePenalty);
+        finalDetails.playResult = auto.playResult;
+        if (auto.livePenalty) finalDetails.livePenalty = auto.livePenalty; else delete finalDetails.livePenalty;
+
         // LOG-13: an inserted play belongs between its neighbours, so it takes the quarter and game
         // time of the play before the insertion point (it used to get the live clock and land at the end).
         const isInserting = insertionIndex !== null && insertionIndex < playHistory.length;
@@ -1831,12 +1827,15 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
         const situation = isInserting ? suggestedPlayState : nextPlayState;
         const distanceNeeded = typeof situation.distance === 'number' ? situation.distance : (newPlay.type === PlayType.Defense ? (newPlay.startYardLine ?? 0) : 100 - (newPlay.startYardLine ?? 0));
         // Penalty yards count in the direction of the team that committed it. LOG-07
-        const gainedFirstDown = offenseYards(newPlay) >= distanceNeeded || newPlay.isAutoFirstDown;
+        const liveFoul = activeLivePenalty(newPlay);
+        const gainedFirstDown = offenseYards(newPlay, newPlay.startYardLine) >= distanceNeeded || newPlay.isAutoFirstDown || !!liveFoul?.autoFirstDown;
+        // A live penalty replays the down (unless the down is lost), so it is neither a conversion nor a failure. W5-03
+        const liveReplay = !!liveFoul && !liveFoul.lossOfDown;
         const isPenaltyPlay = isAcceptedPenalty(newPlay) || isOffsettingPenalty(newPlay) || newPlay.playResult === PlayResult.PenaltyDeclined;
 
         // Smart 4th Down Logic: If it's 4th down and they don't gain the first down, it's a turnover on downs.
         // LOG-08: only ordinary plays convert; penalties, scores, turnovers and kicks never do.
-        if (shouldConvertToTurnoverOnDowns(newPlay, !!gainedFirstDown)) {
+        if (shouldConvertToTurnoverOnDowns(newPlay, !!gainedFirstDown || liveReplay)) {
             newPlay.playResult = PlayResult.TurnoverOnDowns;
         }
 
@@ -1854,7 +1853,7 @@ export const GameStateProvider: React.FC<{ children: ReactNode; user: any; initi
         }
 
         // A penalty replays 3rd down, so it never asks the 4th-down question. LOG-07
-        const shouldShowFourthDownModal = !isInserting && !isPenaltyPlay && wasThirdDown && wasOffensivePlay && !gainedFirstDown && !possessionWasLostOnPlay;
+        const shouldShowFourthDownModal = !isInserting && !isPenaltyPlay && !liveReplay && wasThirdDown && wasOffensivePlay && !gainedFirstDown && !possessionWasLostOnPlay;
 
         setUndoStack(prev => [...prev, playHistory]);
         setRedoStack([]);

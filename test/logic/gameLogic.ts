@@ -87,3 +87,32 @@ export const insertionSlot = (
     while (used.has(ts)) ts--;
     return { quarter: after!.quarter, gameTime: after!.gameTime, timestamp: ts };
 };
+
+/**
+ * The automatic touchdown when a play reaches the end zone, and what happens to a live penalty on it.
+ * - No live penalty, or one enforced from the END of the play: a run or catch that reaches the goal line
+ *   becomes the touchdown result, and the penalty is dropped (a foul after a score is out of scope).
+ * - Enforced from the PREVIOUS spot: the play is wiped out, so nothing converts and the penalty stays.
+ * Works for both teams: our Offense reaching 100, and an opponent snap (Defense play) reaching 0. W5-R
+ */
+export const resolveAutoTouchdown = <L extends { enforcedFrom: string } | undefined>(
+    playType: PlayType | string,
+    playResult: PlayResult | undefined,
+    startLine: number,
+    yardsGained: number,
+    livePenalty: L,
+): { playResult: PlayResult | undefined; livePenalty: L | undefined } => {
+    if (livePenalty && livePenalty.enforcedFrom === 'previous_spot') return { playResult, livePenalty };
+    let result = playResult;
+    if (playType === PlayType.Offense) {
+        if (startLine + yardsGained >= 100) {
+            if (playResult === PlayResult.Run || playResult === PlayResult.RunOutOfBounds) result = PlayResult.RunTouchdown;
+            else if (playResult === PlayResult.PassCompleted || playResult === PlayResult.PassCompletedOutOfBounds) result = PlayResult.PassTouchdown;
+        }
+    } else if (playType === PlayType.Defense) {
+        if (startLine - yardsGained <= 0) {
+            if (playResult === PlayResult.DefenseTackle || playResult === PlayResult.DefensePassDefended) result = PlayResult.OpponentScored;
+        }
+    }
+    return { playResult: result, livePenalty: result !== playResult ? undefined : livePenalty };
+};
