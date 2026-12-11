@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+  <head>
+    <script>
+      let t = 'dark';
+      try {
+        t = localStorage.getItem('theme') || 'dark';
+      } catch (e) {
+        console.warn('localStorage not available', e);
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    </script>
+    <meta charset="utf-8" />
+    <script>
+      // Global error overlay (LOG-10). The only error handler in the app: it appends one
+      // dismissible panel and inserts text with textContent. The old version used
+      // body.innerHTML +=, which re-parsed the page and killed the running React app.
+      (function () {
+        var panel = null;
+        var list = null;
+        function show(title, detail) {
+          try {
+            if (!document.body) return;
+            if (!panel) {
+              panel = document.createElement('div');
+              panel.setAttribute('role', 'alert');
+              panel.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999999;background:#b91c1c;color:#fff;padding:12px 44px 12px 16px;font-family:monospace;font-size:12px;max-height:40vh;overflow:auto;word-wrap:break-word;';
+              var close = document.createElement('button');
+              close.type = 'button';
+              close.setAttribute('aria-label', 'Dismiss error');
+              close.textContent = '\u00d7';
+              close.style.cssText = 'position:absolute;top:6px;right:10px;background:none;border:0;color:#fff;font-size:22px;cursor:pointer;';
+              close.onclick = function () { panel.remove(); panel = null; list = null; };
+              list = document.createElement('div');
+              panel.appendChild(close);
+              panel.appendChild(list);
+              document.body.appendChild(panel);
+            }
+            var item = document.createElement('div');
+            var h = document.createElement('strong');
+            h.textContent = title;
+            var pre = document.createElement('pre');
+            pre.style.cssText = 'white-space:pre-wrap;margin:4px 0 8px;';
+            pre.textContent = String(detail || '').slice(0, 2000);
+            item.appendChild(h);
+            item.appendChild(pre);
+            list.appendChild(item);
+            while (list.childNodes.length > 5) list.removeChild(list.firstChild);
+            var splash = document.getElementById('splash-screen');
+            if (splash) splash.style.display = 'none';
+          } catch (ignored) { /* never let the error handler throw */ }
+        }
+        window.addEventListener('error', function (e) {
+          if (e && e.message) show('Application Error', (e.error && e.error.stack) || e.message);
+        });
+        window.addEventListener('unhandledrejection', function (e) {
+          if (e && e.reason) show('Unhandled Promise Rejection', e.reason.stack || e.reason.message || e.reason);
+        });
+      })();
+    </script>
+    <link rel="icon" type="image/svg+xml" href="./icons/SNAPS_H.svg" />
+    <link rel="apple-touch-icon" href="./icons/CJF_Icon_192.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0D1117" />
+    <title>Live Snaps</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800;1,900&display=swap" rel="stylesheet">
+    <style>
+      :root, [data-theme="dark"] {
+        --bg-primary: #0D1117;
+        --border-primary: #30363D;
+        --accent-primary: #58A6FF;
+      }
+      [data-theme="light"] {
+        --bg-primary: #F0F2F5;
+        --border-primary: #DADDE1;
+        --accent-primary: #1877F2;
+      }
+      #splash-screen {
+        position: fixed;
+        inset: 0;
+        background-color: var(--bg-primary);
+        z-index: 99999;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 2rem;
+        transition: opacity 0.5s ease-in-out;
+        opacity: 1;
+      }
+      #splash-screen.fade-out {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .splash-logo {
+        height: 20vh;
+        width: auto;
+        max-width: 80vw; 
+        max-height: 200px;
+        animation: pulse 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+      }
+      .progress-bar-container {
+        width: 200px;
+        height: 8px;
+        background-color: var(--border-primary);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+      .progress-bar-value {
+        width: 100%;
+        height: 100%;
+        background-color: var(--accent-primary);
+        transform-origin: left;
+        animation: fill-progress 1s ease-out forwards;
+      }
+      @keyframes fill-progress {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes pulse {
+        0%, 100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.05);
+          opacity: 0.9;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash-screen">
+      <img src="./icons/SNAPS_S.svg" alt="Snaps Logo" class="splash-logo" />
+      <div class="progress-bar-container">
+        <div class="progress-bar-value"></div>
+      </div>
+    </div>
+    <noscript>
+      <div style="background-color: #111827; color: #f3f4f6; width: 100%; height: 100vh; display: flex; justify-content: center; align-items: center; text-align: center; font-family: sans-serif;">
+        <div>
+          <h1 style="font-size: 2rem; margin-bottom: 1rem;">JavaScript is required to run this application.</h1>
+          <p>Please enable JavaScript in your browser settings and refresh the page.</p>
+        </div>
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <div id="modal-root"></div>
+    
+    <script type="module" src="/index.tsx"></script>
+    <script>
+      // Service worker removed for development stability
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister();
+            console.log('ServiceWorker unregistered');
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

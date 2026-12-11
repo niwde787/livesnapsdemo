@@ -1,0 +1,49 @@
+{
+  "name": "live-snaps-9.24",
+  "private": true,
+  "version": "2.93.0-alpha.1",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --outfile=build/server.cjs",
+    "start": "node build/server.cjs",
+    "preview": "vite preview",
+    "lint": "tsc --noEmit",
+    "test:server": "esbuild server.ts --bundle --platform=node --format=esm --outfile=tests/server/.server.bundle.mjs --alias:firebase-admin=./tests/server/mock-admin.mjs --alias:@google/genai=./tests/server/mock-genai.mjs --alias:vite=./tests/server/mock-vite.mjs --external:express --external:path --external:zod && NODE_ENV=production node tests/server/run.mjs",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-livesnaps \"node tests/rules.test.mjs firestore.rules\"",
+    "admin:claims": "node scripts/admin-claims.mjs",
+    "test": "vitest run && npm run test:server",
+    "test:unit": "vitest run"
+  },
+  "dependencies": {
+    "@google/genai": "^1.19.0",
+    "dompurify": "^3.4.5",
+    "express": "^5.2.1",
+    "firebase": "^12.11.0",
+    "firebase-admin": "^13.10.0",
+    "html2canvas": "^1.4.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "recharts": "^3.8.1",
+    "xlsx": "npm:@e965/xlsx@^0.20.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "@tailwindcss/vite": "^4.2.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "esbuild": "^0.28.0",
+    "firebase-tools": "^15.0.0",
+    "jsdom": "^26.1.0",
+    "tailwindcss": "^4.3.0",
+    "tsx": "^4.22.3",
+    "typescript": "~5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.2.7"
+  }
+}
