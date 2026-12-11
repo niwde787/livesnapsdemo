@@ -29,4 +29,11 @@ To ensure the application remains functional and maintains its layout across bui
 - Gamecast viewers mount `GameStateProvider` with `readOnly`; read-only mode must never write to Firestore.
 - `/api/gemini/generate` only accepts the app's own models and config shapes. Add new AI features by extending the server allow-list, not by passing raw config through.
 
+## 6. Responsive Layout Standard (required for all UI work)
+- Every screen, window and component MUST adapt to phones, tablets and laptops. The full rules, breakpoints and test matrix are in `RESPONSIVE.md`: read it before any UI change.
+- Build mobile-first: unprefixed classes are the phone layout; add `sm:`/`md:`/`lg:`/`xl:` for larger screens.
+- Use Flexbox/Grid with `gap`, and `%`/`fr`/`minmax()`/`max-w-*` widths. NEVER give containers fixed pixel widths or heights (`w-[600px]`, `h-[480px]`, `100vh`); use `dvh`, `aspect-ratio`, and container queries.
+- Text in `rem` (minimum 0.75rem; form fields 1rem on phones). Images and SVGs never overflow their container. Tap targets are at least 44 × 44 px.
+- A UI change is done only after it passes the viewport matrix in `RESPONSIVE.md` (360 to 1920 px wide, plus 200% text zoom): no horizontal page scroll, no overlap or clipping, nothing hidden under fixed bars.
+
 Failure to follow these rules will result in a broken layout or application failure.
